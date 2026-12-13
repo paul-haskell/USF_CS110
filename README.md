@@ -12,3 +12,7 @@ You read the assignment and complete the given tasks by writing and
 testing Python code (or plain text, if that is what the question requests).
 You then **download** your edited notebook onto your computer
 and then **upload** the notebook file to Canvas.
+<p>
+To get back to the original unedited Jupyter Notebook,
+losing all your edits, inside the Jupyter Notebook window,
+click `Help->Clear Browser Data` .
