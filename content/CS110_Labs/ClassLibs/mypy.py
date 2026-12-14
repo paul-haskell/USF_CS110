@@ -1,15 +1,21 @@
-# content/mypy_enable.py
+# mypy.py
 #
-# Enable mypy static type checking in Jupyter notebooks.
+# Enable 'mypy' static type checking in Jupyter notebooks.
 #
-# User must put into a separate cell on top:
-#	import PATH.TO.mypy_enable"
-#	await PATH.TO.mypy_enable.enable()
+# @author: Google Gemini 12/13/26
+#
+# To enable static type checking, user must put into a separate cell
+# at the top of their notebook:
+#    from PATH.TO.mypy import mypy_enable
+#    await mypy_enable()
+
 
 import ast
 from IPython import get_ipython
 import micropip
 
+
+# Store code from all cells.
 CELL_HISTORY = []
 
 
@@ -26,7 +32,7 @@ def _defined_names(code: str) -> set[str]:
   }
 
 
-async def enable():
+async def mypy_enable():
   await micropip.install(
       ["mypy", "typing_extensions", "mypy_extensions", "pathspec"]
   )
@@ -38,7 +44,7 @@ async def enable():
       return
 
     # Remove exact duplicate or earlier cell defining the
-	# same function/class.
+    # same function/class.
     new_defs = _defined_names(code)
     global CELL_HISTORY
     CELL_HISTORY = [
