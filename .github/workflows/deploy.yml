@@ -24,7 +24,7 @@ jobs:
       - name: Build Pyodide wheels for mypy
         run: |
           mkdir -p wheels
-          python -m pip wheel --no-binary=:all mypy -w wheels
+          python -m pip wheel --no-binary=mypy mypy typing_extensions mypy_extensions pathspec -w wheels
       - name: Build the JupyterLite site
         run: |
           cp README.md content

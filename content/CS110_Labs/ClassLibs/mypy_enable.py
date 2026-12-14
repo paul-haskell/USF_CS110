@@ -1,16 +1,35 @@
 # content/mypy_enable.py
 #
+# Enable mypy static type checking in Jupyter notebooks.
 #
+# User must put into a separate cell on top:
+#	import PATH.TO.mypy_enable"
+#	await PATH.TO.mypy_enable.enable()
 
-
+import ast
 from IPython import get_ipython
 import micropip
 
-CELL_HISTORY = {}
+CELL_HISTORY = []
+
+
+def _defined_names(code: str) -> set[str]:
+  """Extract top-level function and class names defined in a cell."""
+  try:
+    tree = ast.parse(code)
+  except SyntaxError:
+    return set()
+  return {
+      node.name
+      for node in tree.body
+      if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+  }
 
 
 async def enable():
-  await micropip.install("mypy")
+  await micropip.install(
+      ["mypy", "typing_extensions", "mypy_extensions", "pathspec"]
+  )
   import mypy.api
 
   def check_cell_types(info):
@@ -18,19 +37,23 @@ async def enable():
     if not code.strip() or code.lstrip().startswith(("%", "!")):
       return
 
-    cell_key = getattr(info, "cell_id", None) or id(info)
-    CELL_HISTORY[cell_key] = code
+    # Remove exact duplicate or earlier cell defining the
+	# same function/class.
+    new_defs = _defined_names(code)
+    global CELL_HISTORY
+    CELL_HISTORY = [
+        src
+        for src in CELL_HISTORY
+        if src != code and not (new_defs and new_defs & _defined_names(src))
+    ]
+    CELL_HISTORY.append(code)
 
-    combined_lines = []
-    current_start = 1
-    for key, src in CELL_HISTORY.items():
-      lines = src.splitlines()
-      if key == cell_key:
-        current_start = len(combined_lines) + 1
-      combined_lines.extend(lines)
-    current_end = len(combined_lines)
+    # Current cell is always at the end of CELL_HISTORY
+    prior_lines = "\n".join(CELL_HISTORY[:-1]).splitlines()
+    current_start = len(prior_lines) + 1
+    current_end = current_start + len(code.splitlines()) - 1
 
-    combined_code = "\n".join(combined_lines)
+    combined_code = "\n".join(CELL_HISTORY)
     stdout, stderr, exit_code = mypy.api.run([
         "--ignore-missing-imports",
         "--no-color-output",
@@ -63,4 +86,4 @@ async def enable():
       if getattr(cb, "__name__", "") != "check_cell_types"
   ]
   ip.events.register("pre_run_cell", check_cell_types)
-  print("Cross-cell static type checking enabled.")
+  print("Static type checking enabled.")
