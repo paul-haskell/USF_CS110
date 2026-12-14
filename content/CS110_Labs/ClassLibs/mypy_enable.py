@@ -8,9 +8,9 @@
 # and verify static type checking.
 
 
-import micropip
-
-await micropip.install("mypy")
+## Need next two lines if 'mypy' not downloaded by deploy.yml (and it is).
+# import micropip
+# await micropip.install("mypy")
 
 from IPython import get_ipython
 import mypy.api
